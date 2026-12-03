@@ -27,6 +27,7 @@
   "coverImage": { "src": "https://example.com/cover.jpg", "caption": "설명", "credit": "출처" },
   "description": "목록에 보일 1~2문장 소개",
   "tags": ["게임 개발", "실패 사례"],
+  "categories": ["pm", "console"],
   "note": "번역 범위 안내 (선택)",
   "body": [ { "type": "paragraph", "text": "…" } ],
   "originalBody": [],
@@ -53,6 +54,7 @@
 | `coverImage` | 선택 | 이미지 객체 또는 `null` | 목록 썸네일과 본문 맨 위 사진. 원문 대표 이미지만 씁니다. |
 | `description` | 권장 | 글자 | 목록에 보일 짧은 소개 (2문장 이내). |
 | `tags` | 선택 | 글자 배열 | 3~5개. |
+| `categories` | 선택 | 글자 배열 | 목록의 분류 라벨·거르기용. 주제 `industry`(업계)·`dev`(개발)·`qa`(QA)·`pm`(PM)·`biz`(사업)·`ai`(AI) 중 1~2개, 플랫폼 `console`·`pc`·`mobile`은 기사가 특정 플랫폼 이야기일 때만 덧붙인다. index.json 항목에도 같은 값을 넣는다. |
 | `note` | 선택 | 글자 | "29개 문단 전체 번역, 관련 기사 목록 제외"처럼 번역 범위를 밝힙니다. |
 | `body` | 조건부 | 블록 배열 | 한국어 본문. 아래 3장 참고. |
 | `originalBody` | 선택 | 블록 배열 | 원문도 함께 넣으면 앱에서 [한국어 / 원문]을 바꿔 볼 수 있습니다. |
