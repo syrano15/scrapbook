@@ -101,7 +101,14 @@ button { cursor: pointer; background: none; border: 0; padding: 0; -webkit-tap-h
 .icon-btn svg { width: 20px; height: 20px; }
 @media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--bg-soft); } }
 .back { margin-left: -8px; margin-right: auto; }
-.sync { font-size: 12px; color: var(--muted); white-space: nowrap; padding: 0 4px; }
+.sync { font-size: 12px; color: var(--muted); white-space: nowrap; padding: 0 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fs-btn { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.fs-btn:disabled { opacity: .35; pointer-events: none; }
+@media (max-width: 400px) {
+  .topbar-in.tight { gap: 0; }
+  .topbar-in.tight .icon-btn { min-width: 36px; padding: 0 6px; }
+  .topbar-in.tight .back span { display: none; }
+}
 .sync.err { color: var(--danger); font-weight: 700; cursor: pointer; }
 .progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--accent); width: 0; transition: width 120ms linear; }
 
@@ -422,6 +429,8 @@ function applyTheme() {
   if (typeof paintThemeBtns === "function") paintThemeBtns();
 }
 function savePrefs() { lsSet(K.prefs, prefs); }
+var FS_SIZES = [15, 16, 17, 18, 19, 20, 22, 24];
+function curFs() { return prefs.fs || 18; }
 function setFs(px) { prefs.fs = px; savePrefs(); document.documentElement.style.setProperty("--fs", px + "px"); }
 var FONTS = [
   ["maru", "마루 부리", "명조 · 기본", '"Maru Buri", serif'],
@@ -682,7 +691,7 @@ window.addEventListener("scroll", function () {
 }, { passive: true });
 
 function topbar(opts) {
-  var bar = h("header", "topbar"), inner = h("div", "wrap topbar-in");
+  var bar = h("header", "topbar"), inner = h("div", "wrap topbar-in" + (opts.tight ? " tight" : ""));
   bar.appendChild(inner);
   if (opts.back) {
     var b = h("a", "icon-btn back"); b.href = "#/"; b.innerHTML = svg("back") + "<span>목록</span>";
@@ -1012,8 +1021,21 @@ function renderArticle(id) {
   });
   function paintFav() { var on = !!uitem(id).favorite; fav.querySelector("svg").setAttribute("fill", on ? "currentColor" : "none"); fav.classList.toggle("star", on); fav.setAttribute("aria-pressed", on); }
   var typeBtn = iconBtn("type", "글꼴 · 글자 크기 · 화면", function () { readerSheet(); });
+  function fsBtn(d) {
+    var b = h("button", "icon-btn fs-btn", d < 0 ? "가−" : "가+"); b.type = "button";
+    b.setAttribute("aria-label", d < 0 ? "글자 작게" : "글자 크게"); b.title = b.getAttribute("aria-label");
+    b.addEventListener("click", function () {
+      var i = FS_SIZES.indexOf(curFs()); if (i < 0) i = 3;
+      var n = Math.max(0, Math.min(FS_SIZES.length - 1, i + d)); if (n === i) return;
+      var r = ratio(); setFs(FS_SIZES[n]); restoreRatio(r); paintFsBtns(); toast("글자 크기 " + FS_SIZES[n] + "px");
+    });
+    return b;
+  }
+  var fsDown = fsBtn(-1), fsUp = fsBtn(1);
+  function paintFsBtns() { var i = FS_SIZES.indexOf(curFs()); fsDown.disabled = i === 0; fsUp.disabled = i === FS_SIZES.length - 1; }
+  paintFsBtns();
   var moreBtn = iconBtn("more", "더 보기", function () { moreSheet(); });
-  $app.appendChild(topbar({ back: true, right: [themeBtn(), typeBtn, fav, moreBtn], progress: true, autohide: true }));
+  $app.appendChild(topbar({ back: true, right: [fsDown, fsUp, themeBtn(), typeBtn, fav, moreBtn], progress: true, autohide: true, tight: true }));
   paintFav();
   var main = h("main", "wrap"); $app.appendChild(main);
   main.appendChild(h("div", "empty", "불러오는 중…"));
@@ -1218,10 +1240,10 @@ function renderArticle(id) {
     var r1 = h("div", "row"); r1.appendChild(h("span", null, "글자 크기"));
     var stp = h("div", "stepper"), mi = h("button", null, "가−"), pl = h("button", null, "가+"), val = h("span");
     mi.type = pl.type = "button";
-    var SIZES = [15, 16, 17, 18, 19, 20, 22, 24];
-    function cur() { return prefs.fs || 18; }
+    var SIZES = FS_SIZES;
+    function cur() { return curFs(); }
     function paint() { val.textContent = cur() + "px"; }
-    function step(d) { var i = SIZES.indexOf(cur()); if (i < 0) i = 3; i = Math.max(0, Math.min(SIZES.length - 1, i + d)); var r = ratio(); setFs(SIZES[i]); paint(); restoreRatio(r); }
+    function step(d) { var i = SIZES.indexOf(cur()); if (i < 0) i = 3; i = Math.max(0, Math.min(SIZES.length - 1, i + d)); var r = ratio(); setFs(SIZES[i]); paint(); restoreRatio(r); paintFsBtns(); }
     mi.addEventListener("click", function () { step(-1); }); pl.addEventListener("click", function () { step(1); });
     stp.appendChild(mi); stp.appendChild(val); stp.appendChild(pl); r1.appendChild(stp); paint();
     c.body.appendChild(r1);
