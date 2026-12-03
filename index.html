@@ -12,6 +12,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>스크랩북</title>
 <style>
+/* ---------- 글꼴 ----------
+ * 화면(메뉴·날짜 등): SUIT
+ * 읽기(제목·본문): 고른 글꼴. 기본은 마루 부리(네이버 한글 웹폰트, 화면용 명조)
+ * 웹폰트는 쓰는 순간에만 받고, 그다음부터는 브라우저가 저장해 둔 걸 쓴다. */
+@font-face { font-family: "SUIT Variable"; font-weight: 100 900; font-display: swap;
+  src: url("https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.woff2") format("woff2"); }
+@font-face { font-family: "Maru Buri"; font-weight: 300 500; font-display: swap;
+  src: url("https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2") format("woff2"),
+       url("https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff") format("woff"); }
+@font-face { font-family: "Maru Buri"; font-weight: 600 900; font-display: swap;
+  src: url("https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2") format("woff2"),
+       url("https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff") format("woff"); }
 :root {
   --bg: #ffffff;
   --bg-soft: #f5f6f8;
@@ -26,14 +38,22 @@
   --ok: #1f7a4d;
   --fs: 18px;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+  --font-sys: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+  --font-serif-fb: "Noto Serif KR", "Noto Serif CJK KR", "Apple Myungjo", "AppleMyungjo", "Batang", "바탕", serif;
+  --font: "SUIT Variable", var(--font-sys);
+  --font-read: "Maru Buri", var(--font-serif-fb);
+  --read-lh: 1.85;
+  --read-ls: -0.005em;
   color-scheme: light;
 }
+html[data-rf="gowun"] { --font-read: "Gowun Batang", var(--font-serif-fb); --read-lh: 1.85; }
+html[data-rf="suit"] { --font-read: "SUIT Variable", var(--font-sys); --read-lh: 1.8; --read-ls: -0.01em; }
+html[data-rf="system"] { --font-read: var(--font-sys); --read-lh: 1.8; --read-ls: -0.01em; }
 html[data-theme="dark"] {
-  --bg: #131518;
+  --bg: #121417;
   --bg-soft: #1b1e22;
-  --text: #e7e9ec;
-  --text-2: #c9cdd3;
+  --text: #e3e5e8;
+  --text-2: #c3c8ce;
   --muted: #9198a2;
   --line: #2a2e34;
   --line-strong: #3a3f46;
@@ -71,7 +91,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; -webkit-tap-h
 }
 .topbar.hide { transform: translateY(-100%); }
 .topbar-in { display: flex; align-items: center; gap: 6px; height: 52px; }
-.brand { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; margin-right: auto; color: var(--text); text-decoration: none; }
+.brand { font-family: var(--font-read); font-size: 21px; font-weight: 700; letter-spacing: -0.03em; margin-right: auto; color: var(--text); text-decoration: none; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 8px;
   border-radius: 8px; color: var(--text-2); font-size: 14px; font-weight: 600; gap: 4px;
@@ -112,19 +132,19 @@ button { cursor: pointer; background: none; border: 0; padding: 0; -webkit-tap-h
 }
 .item a:active { opacity: .6; }
 .item .txt { flex: 1; min-width: 0; }
-.item .kick { font-size: 13px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.item h2 { font-size: 18px; line-height: 1.45; margin: 4px 0 6px; font-weight: 700; letter-spacing: -0.01em; text-wrap: pretty; }
-.item p { margin: 0; font-size: 14.5px; color: var(--text-2); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
+.item .kick { font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.item h2 { font-family: var(--font-read); font-size: 19px; line-height: 1.42; margin: 6px 0 6px; font-weight: 700; letter-spacing: -0.02em; text-wrap: pretty; word-break: keep-all; }
+.item p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.6; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
 .item .tags { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
 .nw { white-space: nowrap; }
 .thumb { flex: none; width: 104px; height: 78px; border-radius: 6px; background: var(--bg-soft); overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 240ms ease; }
 .thumb img.on { opacity: 1; }
-@media (max-width: 480px) { .thumb { width: 84px; height: 64px; } .item h2 { font-size: 17px; } }
+@media (max-width: 480px) { .thumb { width: 84px; height: 64px; } .item h2 { font-size: 18px; } }
 .badge { font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: var(--bg-soft); color: var(--text-2); }
 .badge.reading { background: var(--accent-soft); color: var(--accent); }
 .badge.done { color: var(--muted); }
-.item.is-done h2 { color: var(--muted); font-weight: 600; }
+.item.is-done h2 { color: var(--muted); }
 .item.is-done p { color: var(--muted); }
 .item.is-done .thumb { opacity: .45; filter: grayscale(1); }
 .star { color: #c58a00; }
@@ -135,13 +155,13 @@ html[data-theme="dark"] .star { color: #e8b64a; }
 
 /* ---------- 기사 ---------- */
 .art-head { padding: 28px 0 0; }
-.art-kick { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
-.art-title { font-size: 30px; line-height: 1.38; font-weight: 800; letter-spacing: -0.025em; margin: 12px 0 10px; text-wrap: balance; }
-.art-sub { font-size: 18px; line-height: 1.55; color: var(--text-2); margin: 0 0 14px; text-wrap: pretty; }
-.art-by { font-size: 14.5px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 4px 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.art-kick { font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.art-title { font-family: var(--font-read); font-size: 32px; line-height: 1.34; font-weight: 700; letter-spacing: -0.03em; margin: 14px 0 12px; text-wrap: balance; word-break: keep-all; }
+.art-sub { font-family: var(--font-read); font-size: 18px; line-height: 1.6; color: var(--text-2); margin: 0 0 18px; letter-spacing: -0.01em; text-wrap: pretty; word-break: keep-all; }
+.art-by { font-size: 13.5px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 4px 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .art-by b { color: var(--text); }
 .art-orig { font-size: 13.5px; color: var(--muted); margin: 10px 0 0; font-style: italic; }
-@media (max-width: 520px) { .art-title { font-size: 25px; } .art-sub { font-size: 16.5px; } }
+@media (max-width: 520px) { .art-title { font-size: 27px; } .art-sub { font-size: 16.5px; } }
 
 .tabs {
   position: sticky; z-index: 10; background: var(--bg); display: flex; gap: 22px; border-bottom: 1px solid var(--line);
@@ -164,12 +184,13 @@ html[data-theme="dark"] .star { color: #e8b64a; }
 .notice.warn { border-left-color: #c58a00; }
 .notice a { font-weight: 700; }
 
-.prose { font-size: var(--fs); line-height: 1.9; padding: 26px 0 8px; }
-.prose p { margin: 0 0 1.35em; text-wrap: pretty; }
-.prose h2 { font-size: 1.12em; line-height: 1.5; margin: 2.2em 0 .8em; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+.prose { font-family: var(--font-read); font-size: var(--fs); line-height: var(--read-lh); letter-spacing: var(--read-ls); padding: 28px 0 8px; word-break: keep-all; overflow-wrap: break-word; }
+.prose p { margin: 0 0 1.3em; text-wrap: pretty; }
+.prose table, .prose figcaption, .prose .metrics, .prose .md-note, .prose .ed-note, .prose code { font-family: var(--font); letter-spacing: 0; }
+.prose h2 { font-size: 1.16em; line-height: 1.45; margin: 2.2em 0 .8em; font-weight: 700; letter-spacing: -0.02em; letter-spacing: -0.01em; text-wrap: balance; }
 .prose h2:first-child { margin-top: .2em; }
-.prose h3 { font-size: 1.02em; margin: 1.8em 0 .5em; font-weight: 800; text-wrap: balance; }
-.prose h4 { font-size: .95em; margin: 1.4em 0 .4em; font-weight: 800; }
+.prose h3 { font-size: 1.04em; margin: 1.8em 0 .5em; font-weight: 700; text-wrap: balance; }
+.prose h4 { font-family: var(--font); font-size: .9em; margin: 1.4em 0 .4em; font-weight: 700; }
 .prose blockquote { margin: 1.6em 0; padding: 2px 0 2px 18px; border-left: 3px solid var(--text); color: var(--text-2); }
 .prose blockquote p:last-child { margin-bottom: 0; }
 .prose blockquote cite { display: block; font-style: normal; font-size: .82em; color: var(--muted); margin-top: .4em; }
@@ -218,7 +239,7 @@ html[data-theme="dark"] .star { color: #e8b64a; }
 .memo:focus { border-color: var(--accent); }
 .memo-state { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 18px; }
 .quotes { list-style: none; padding: 0; margin: 0; }
-.quotes li { position: relative; padding: 12px 36px 12px 16px; border-left: 3px solid var(--accent); background: var(--bg-soft); border-radius: 0 6px 6px 0; margin-bottom: 8px; font-size: 15px; line-height: 1.75; }
+.quotes li { position: relative; padding: 12px 36px 12px 16px; border-left: 3px solid var(--accent); background: var(--bg-soft); border-radius: 0 6px 6px 0; margin-bottom: 8px; font-family: var(--font-read); font-size: 15px; line-height: 1.75; word-break: keep-all; }
 .quotes li button { position: absolute; top: 8px; right: 6px; width: 28px; height: 28px; color: var(--muted); border-radius: 6px; }
 .quotes .hint { background: none; border: 0; padding: 0; font-size: 13.5px; color: var(--muted); }
 .links { font-size: 14px; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
@@ -268,6 +289,16 @@ html[data-theme="dark"] .star { color: #e8b64a; }
 .stepper { display: inline-flex; align-items: center; gap: 4px; }
 .stepper button { width: 40px; height: 36px; border: 1px solid var(--line-strong); border-radius: 8px; font-weight: 700; }
 .stepper span { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); }
+.fontpick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 0 12px; }
+.fontpick button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--line-strong); text-align: left; transition: border-color 150ms ease, background-color 150ms ease, transform 160ms var(--ease);
+}
+.fontpick button:active { transform: scale(0.97); }
+.fontpick button[aria-pressed="true"] { border-color: var(--text); background: var(--bg-soft); }
+.fontpick b { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.fontpick small { font-family: var(--font); font-size: 12px; color: var(--muted); }
+.sheet-label { font-size: 15px; padding: 12px 0 6px; }
 .sheet-act { display: block; width: 100%; text-align: left; padding: 13px 0; font-size: 15px; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
 .sheet-act.del { color: var(--danger); }
 
@@ -315,6 +346,8 @@ textarea.field { height: 240px; padding: 12px 14px; line-height: 1.55; resize: v
     var t = p.theme === "dark" || (p.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", t);
     if (p.fs) document.documentElement.style.setProperty("--fs", p.fs + "px");
+    if (p.rf && p.rf !== "maru") document.documentElement.setAttribute("data-rf", p.rf);
+    if (p.rf === "gowun") document.write('<link rel="stylesheet" id="gowunCss" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">');
   } catch (e) {}
 })();
 </script>
@@ -371,6 +404,8 @@ function svg(name) {
     back: '<path d="M15 18l-6-6 6-6"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
     type: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
@@ -383,10 +418,58 @@ var prefs = lsGet(K.prefs, {});
 function applyTheme() {
   var t = prefs.theme === "dark" || (prefs.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", t);
-  document.getElementById("themeColor").setAttribute("content", t === "dark" ? "#131518" : "#ffffff");
+  document.getElementById("themeColor").setAttribute("content", t === "dark" ? "#121417" : "#ffffff");
+  if (typeof paintThemeBtns === "function") paintThemeBtns();
 }
 function savePrefs() { lsSet(K.prefs, prefs); }
 function setFs(px) { prefs.fs = px; savePrefs(); document.documentElement.style.setProperty("--fs", px + "px"); }
+var FONTS = [
+  ["maru", "마루 부리", "명조 · 기본", '"Maru Buri", serif'],
+  ["gowun", "고운 바탕", "명조 · 부드럽게", '"Gowun Batang", serif'],
+  ["suit", "수트", "고딕 · 깔끔하게", '"SUIT Variable", sans-serif'],
+  ["system", "기기 글꼴", "고딕 · 폰 기본", "var(--font-sys)"]
+];
+function loadGowun() {
+  if (document.getElementById("gowunCss")) return;
+  var l = document.createElement("link"); l.rel = "stylesheet"; l.id = "gowunCss";
+  l.href = "https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap";
+  document.head.appendChild(l);
+}
+function applyFont() {
+  var rf = prefs.rf || "maru";
+  if (rf === "maru") document.documentElement.removeAttribute("data-rf"); else document.documentElement.setAttribute("data-rf", rf);
+  if (rf === "gowun") loadGowun();
+}
+function fontPicker(keep) {
+  var g = h("div", "fontpick"); g.setAttribute("role", "group"); g.setAttribute("aria-label", "본문 글꼴");
+  if (!document.getElementById("gowunCss")) loadGowun(); /* 고르는 칸에 미리 보이도록 */
+  FONTS.forEach(function (f) {
+    var b = h("button"); b.type = "button"; b.setAttribute("aria-pressed", (prefs.rf || "maru") === f[0]);
+    var t = h("b", null, f[1]); t.style.fontFamily = f[3];
+    b.appendChild(t); b.appendChild(h("small", null, f[2]));
+    b.addEventListener("click", function () {
+      var r = keep ? keep.ratio() : null;
+      prefs.rf = f[0]; savePrefs(); applyFont();
+      Array.prototype.forEach.call(g.children, function (x) { x.setAttribute("aria-pressed", x === b); });
+      if (keep) keep.restore(r);
+    });
+    g.appendChild(b);
+  });
+  return g;
+}
+function isDark() { return document.documentElement.getAttribute("data-theme") === "dark"; }
+function themeBtn() {
+  var b = iconBtn(isDark() ? "sun" : "moon", "밝게 · 어둡게 바꾸기", function () {
+    prefs.theme = isDark() ? "light" : "dark"; savePrefs(); applyTheme();
+  });
+  b.classList.add("theme-btn");
+  return b;
+}
+function paintThemeBtns() {
+  var d = isDark();
+  Array.prototype.forEach.call(document.querySelectorAll(".theme-btn"), function (b) { b.innerHTML = svg(d ? "sun" : "moon"); });
+}
+applyFont();
 try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme); } catch (e) {}
 applyTheme();
 
@@ -667,7 +750,7 @@ function listState() { return Object.assign({ q: "", f: "all", sort: "added", y:
 function renderList() {
   var st = listState();
   $app.innerHTML = "";
-  $app.appendChild(topbar({ right: [iconBtn("plus", "기사 추가", null, "#/add"), iconBtn("gear", "설정", null, "#/settings")] }));
+  $app.appendChild(topbar({ right: [themeBtn(), iconBtn("plus", "기사 추가", null, "#/add"), iconBtn("gear", "설정", null, "#/settings")] }));
   var main = h("main", "wrap");
   var head = h("div", "list-head");
   var q = h("input", "search"); q.type = "search"; q.placeholder = "제목, 작성자, 매체, 태그, 본문 검색"; q.value = st.q; q.setAttribute("aria-label", "검색");
@@ -928,9 +1011,9 @@ function renderArticle(id) {
     var v = !uitem(id).favorite; setU(id, { favorite: v }); paintFav(); toast(v ? "즐겨찾기에 넣었어요" : "즐겨찾기에서 뺐어요");
   });
   function paintFav() { var on = !!uitem(id).favorite; fav.querySelector("svg").setAttribute("fill", on ? "currentColor" : "none"); fav.classList.toggle("star", on); fav.setAttribute("aria-pressed", on); }
-  var typeBtn = iconBtn("type", "글자 크기 · 화면", function () { readerSheet(); });
+  var typeBtn = iconBtn("type", "글꼴 · 글자 크기 · 화면", function () { readerSheet(); });
   var moreBtn = iconBtn("more", "더 보기", function () { moreSheet(); });
-  $app.appendChild(topbar({ back: true, right: [typeBtn, fav, moreBtn], progress: true, autohide: true }));
+  $app.appendChild(topbar({ back: true, right: [themeBtn(), typeBtn, fav, moreBtn], progress: true, autohide: true }));
   paintFav();
   var main = h("main", "wrap"); $app.appendChild(main);
   main.appendChild(h("div", "empty", "불러오는 중…"));
@@ -1130,6 +1213,8 @@ function renderArticle(id) {
   /* 글자 크기 · 테마 */
   function readerSheet() {
     var c = sheet("화면 설정");
+    c.body.appendChild(h("div", "sheet-label", "본문 글꼴"));
+    c.body.appendChild(fontPicker({ ratio: ratio, restore: restoreRatio }));
     var r1 = h("div", "row"); r1.appendChild(h("span", null, "글자 크기"));
     var stp = h("div", "stepper"), mi = h("button", null, "가−"), pl = h("button", null, "가+"), val = h("span");
     mi.type = pl.type = "button";
@@ -1432,6 +1517,9 @@ function renderSettings() {
     seg.appendChild(b);
   });
   w.appendChild(seg);
+
+  w.appendChild(h("h2", null, "본문 글꼴"));
+  w.appendChild(fontPicker());
 
   w.appendChild(h("h2", null, "전체 백업"));
   w.appendChild(h("p", null, "기사, 읽기 상태, 메모를 파일 하나로 받아요. 비공개 저장소에도 기록이 남지만, 가끔 받아 두면 마음이 편해요."));
