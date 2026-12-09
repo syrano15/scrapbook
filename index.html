@@ -269,6 +269,12 @@ html[data-theme="dark"] .star { color: #e8b64a; }
 .quotes { list-style: none; padding: 0; margin: 0; }
 .quotes li { position: relative; padding: 12px 36px 12px 16px; border-left: 3px solid var(--accent); background: var(--bg-soft); border-radius: 0 6px 6px 0; margin-bottom: 8px; font-family: var(--font-read); font-size: 15px; line-height: 1.75; word-break: keep-all; }
 .quotes li button { position: absolute; top: 8px; right: 6px; width: 28px; height: 28px; color: var(--muted); border-radius: 6px; }
+.qgroup { padding: 18px 0 10px; border-bottom: 1px solid var(--line); }
+.qgroup > a { display: block; color: inherit; text-decoration: none; margin-bottom: 10px; transition: opacity 150ms ease; }
+.qgroup > a:active { opacity: .6; }
+.qgroup .kick { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.qgroup h2 { font-family: var(--font-read); font-size: 17px; line-height: 1.45; margin: 4px 0 0; font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; text-wrap: pretty; }
+.qgroup .quotes li { padding-right: 16px; }
 .quotes .hint { background: none; border: 0; padding: 0; font-size: 13.5px; color: var(--muted); }
 .links { font-size: 14px; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .credit-line { font-size: 12.5px; color: var(--muted); margin: 18px 0 0; }
@@ -812,10 +818,10 @@ function renderList() {
   main.appendChild(foot);
   $app.appendChild(main);
 
-  var FILTERS = [["all", "전체"], ["unread", "읽을 글"], ["reading", "읽는 중"], ["done", "다 읽음"], ["fav", "즐겨찾기"]];
+  var FILTERS = [["all", "전체"], ["unread", "읽을 글"], ["reading", "읽는 중"], ["done", "다 읽음"], ["fav", "즐겨찾기"], ["quotes", "저장한 문장"]];
   function counts() {
-    var c = { all: 0, unread: 0, reading: 0, done: 0, fav: 0 };
-    articles().forEach(function (a) { var u = uitem(a.id); c.all++; c[u.status || "unread"]++; if (u.favorite) c.fav++; });
+    var c = { all: 0, unread: 0, reading: 0, done: 0, fav: 0, quotes: 0 };
+    articles().forEach(function (a) { var u = uitem(a.id); c.all++; c[u.status || "unread"]++; if (u.favorite) c.fav++; c.quotes += (u.quotes || []).length; });
     return c;
   }
   function paintFilters() {
@@ -851,6 +857,7 @@ function renderList() {
     return (a.body || []).concat(a.originalBody || []).map(function (b) { return b.text || b.caption || (b.items || []).join(" ") || ""; }).join(" ") + " " + (a.analysisMarkdown || "");
   }
   function paint() {
+    if (st.f === "quotes") return paintQuotes();
     var list = articles().slice();
     var term = st.q.trim().toLowerCase();
     list = list.filter(function (a) {
@@ -874,6 +881,39 @@ function renderList() {
       return;
     }
     list.forEach(function (a) { ul.appendChild(st.view === "list" ? compactRow(a) : itemRow(a)); });
+  }
+  /* 저장한 문장 모아보기: 글별로 묶고, 최근에 저장한 글이 위로 */
+  function paintQuotes() {
+    var term = st.q.trim().toLowerCase();
+    ul.innerHTML = "";
+    if (!DB.loaded && !articles().length) { ul.appendChild(h("li", "empty", "불러오는 중…")); return; }
+    var groups = [];
+    articles().forEach(function (a) {
+      if (st.c !== "all" && catsOf(a).indexOf(st.c) < 0) return;
+      var qs = (uitem(a.id).quotes || []).filter(function (x) { return x && x.text; });
+      if (!qs.length) return;
+      if (term && [a.title, a.originalTitle, a.publisher].join(" ").toLowerCase().indexOf(term) < 0)
+        qs = qs.filter(function (x) { return x.text.toLowerCase().indexOf(term) >= 0; });
+      if (!qs.length) return;
+      var last = qs.reduce(function (m, x) { return String(x.at || "") > m ? String(x.at || "") : m; }, "");
+      groups.push({ a: a, qs: qs, last: last });
+    });
+    groups.sort(function (x, y) { return y.last.localeCompare(x.last); });
+    if (!groups.length) {
+      ul.appendChild(h("li", "empty", term || st.c !== "all" ? "조건에 맞는 문장이 없어요." : "아직 저장한 문장이 없어요. 글을 읽다가 문장을 길게 눌러 저장해 보세요."));
+      return;
+    }
+    groups.forEach(function (g) {
+      var li = h("li", "qgroup"), link = h("a");
+      link.href = "#/a/" + encodeURIComponent(g.a.id);
+      link.addEventListener("click", function () { st.y = window.scrollY; save(); sessionStorage.setItem("sb.fromList", "1"); });
+      link.appendChild(h("div", "kick", [g.a.publisher, fmtDate(g.a.publishedAt)].filter(Boolean).join(" · ")));
+      link.appendChild(h("h2", null, g.a.title));
+      li.appendChild(link);
+      var ql = h("ul", "quotes");
+      g.qs.forEach(function (x) { ql.appendChild(h("li", null, x.text)); });
+      li.appendChild(ql); ul.appendChild(li);
+    });
   }
   function itemRow(a) {
     var u = uitem(a.id), li = h("li", "item" + ((u.status || "unread") === "done" ? " is-done" : "")), link = h("a");
@@ -1181,7 +1221,7 @@ function renderArticle(id) {
         var k = e.target && e.target.getAttribute("data-k"); if (!k) return;
         var c = Object.assign({}, uitem(id).checks || {}); c[k] = e.target.checked; setU(id, { checks: c });
       });
-      pAna.innerHTML = ""; pAna.appendChild(pr);
+      pAna.innerHTML = ""; pAna.appendChild(pr); pAna.appendChild(quotesBox());
     }
     function selectTab(t, keepScroll) {
       var before = state.tab;
@@ -1218,6 +1258,36 @@ function renderArticle(id) {
     var n = (a.body || []).reduce(function (s, b) { return s + String(b.text || "").length; }, 0);
     return n ? Math.max(1, Math.round(n / 500)) : 0;
   }
+  function quotesList() {
+    var ql = h("ul", "quotes");
+    function paintQ() {
+      ql.innerHTML = "";
+      var qs = uitem(id).quotes || [];
+      if (!qs.length) { ql.appendChild(h("li", "hint", "본문에서 문장을 길게 눌러 선택하면 ‘이 문장 저장’ 버튼이 나와요.")); return; }
+      qs.forEach(function (q, k) {
+        var li = h("li", null, q.text), x = h("button", null, "×"); x.type = "button"; x.setAttribute("aria-label", "이 문장 지우기");
+        x.addEventListener("click", function () {
+          var arr = (uitem(id).quotes || []).slice(); var gone = arr.splice(k, 1)[0];
+          var del = (uitem(id).quotesDeleted || []).concat(gone ? [gone.text] : []);
+          setU(id, { quotes: arr, quotesDeleted: del }); repaintQuotes();
+        });
+        li.appendChild(x); ql.appendChild(li);
+      });
+    }
+    paintQ(); qPainters.push({ ql: ql, paint: paintQ });
+    return ql;
+  }
+  function quotesBox() {
+    var box = h("div", "art-end");
+    box.appendChild(h("div", "sec-title", "인상적인 문장"));
+    box.appendChild(quotesList());
+    return box;
+  }
+  /* 두 탭의 '인상적인 문장' 칸을 함께 다시 그린다 (화면에서 빠진 칸은 버린다) */
+  function repaintQuotes() {
+    qPainters = qPainters.filter(function (x) { return x.ql.isConnected; });
+    qPainters.forEach(function (x) { x.paint(); });
+  }
   function endBlock() {
     var a = state.data, box = h("div", "art-end");
     var cur = uitem(id).status || "unread";
@@ -1233,22 +1303,7 @@ function renderArticle(id) {
     box.appendChild(done);
 
     box.appendChild(h("div", "sec-title", "인상적인 문장"));
-    var ql = h("ul", "quotes"); box.appendChild(ql);
-    function paintQ() {
-      ql.innerHTML = "";
-      var qs = uitem(id).quotes || [];
-      if (!qs.length) { ql.appendChild(h("li", "hint", "본문에서 문장을 길게 눌러 선택하면 ‘이 문장 저장’ 버튼이 나와요.")); return; }
-      qs.forEach(function (q, k) {
-        var li = h("li", null, q.text), x = h("button", null, "×"); x.type = "button"; x.setAttribute("aria-label", "이 문장 지우기");
-        x.addEventListener("click", function () {
-          var arr = (uitem(id).quotes || []).slice(); var gone = arr.splice(k, 1)[0];
-          var del = (uitem(id).quotesDeleted || []).concat(gone ? [gone.text] : []);
-          setU(id, { quotes: arr, quotesDeleted: del }); paintQ();
-        });
-        li.appendChild(x); ql.appendChild(li);
-      });
-    }
-    paintQ(); qRepaint = paintQ;
+    box.appendChild(quotesList());
 
     box.appendChild(h("div", "sec-title", "내 메모"));
     var ta = h("textarea", "memo"); ta.value = uitem(id).memo || ""; ta.placeholder = "읽으면서 든 생각을 적어 두세요."; ta.setAttribute("aria-label", "내 메모");
@@ -1347,12 +1402,12 @@ function renderArticle(id) {
     var d1 = h("button", "sheet-act del", "이 글 삭제"); d1.type = "button"; d1.addEventListener("click", function () { c.close(); deleteArticle(id); }); c.body.appendChild(d1);
   }
 
-  var qRepaint = null;
+  var qPainters = [];
   view = {
     onScroll: onScroll,
     savePos: savePosNow,
     leave: function () { savePosNow(); clearTimeout(posTimer); if (dirty) queueSave(800); },
-    quoteAdded: function () { if (qRepaint) qRepaint(); }
+    quoteAdded: function () { repaintQuotes(); }
   };
   viewArticleId = id;
 
