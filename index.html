@@ -793,7 +793,11 @@ function renderSetup() {
 }
 
 /* ---------- 목록 ---------- */
-function listState() { return Object.assign({ q: "", f: "all", c: "all", view: "card", sort: "added", y: 0 }, lsGet(K.list, {})); }
+function listState() {
+  var st = Object.assign({ q: "", f: "all", c: "all", view: "card", sort: "added", sortDone: "finished", y: 0 }, lsGet(K.list, {}));
+  if (["finished", "added", "published"].indexOf(st.sortDone) < 0) st.sortDone = "finished";
+  return st;
+}
 function renderList() {
   var st = listState();
   $app.innerHTML = "";
@@ -833,9 +837,11 @@ function renderList() {
       b.addEventListener("click", function () { st.f = f[0]; save(); paintFilters(); paint(); });
       fl.appendChild(b);
     });
+    /* 다 읽음 탭은 정렬을 따로 기억한다. 기본은 다 읽은 때가 최근인 글부터 */
+    var isDone = st.f === "done", curSort = isDone ? st.sortDone : st.sort;
     var so = h("select", "sort"); so.setAttribute("aria-label", "정렬");
-    [["added", "최근 등록순"], ["published", "작성일순"]].forEach(function (o) { var op = h("option", null, o[1]); op.value = o[0]; if (st.sort === o[0]) op.selected = true; so.appendChild(op); });
-    so.addEventListener("change", function () { st.sort = so.value; save(); paint(); });
+    (isDone ? [["finished", "최근 읽은 순"]] : []).concat([["added", "최근 등록순"], ["published", "작성일순"]]).forEach(function (o) { var op = h("option", null, o[1]); op.value = o[0]; if (curSort === o[0]) op.selected = true; so.appendChild(op); });
+    so.addEventListener("change", function () { if (isDone) st.sortDone = so.value; else st.sort = so.value; save(); paint(); });
     fl.appendChild(so);
     /* 분류 칩: 쓰인 분류만 보여 준다 */
     cl.innerHTML = ""; var cc = {}, any = false;
@@ -870,10 +876,13 @@ function renderList() {
       if (hay.indexOf(term) >= 0) return true;
       return bodyText(a.id).toLowerCase().indexOf(term) >= 0;
     });
-    list.sort(function (x, y) {
-      var k = st.sort === "published" ? "publishedAt" : "addedAt";
-      return String(y[k] || "").localeCompare(String(x[k] || ""));
-    });
+    var sortBy = st.f === "done" ? st.sortDone : st.sort;
+    /* 읽은 순: 다 읽은 시각(finishedAt). 예전에 메뉴로 바꿔서 시각이 없는 글은 마지막으로 손댄 시각으로 대신한다 */
+    function sortVal(a) {
+      if (sortBy === "finished") { var u = uitem(a.id); return u.finishedAt || u.updatedAt || a.addedAt || ""; }
+      return a[sortBy === "published" ? "publishedAt" : "addedAt"] || "";
+    }
+    list.sort(function (x, y) { return String(sortVal(y)).localeCompare(String(sortVal(x))); });
     ul.innerHTML = "";
     if (!DB.loaded && !articles().length) { ul.appendChild(h("li", "empty", "불러오는 중…")); return; }
     if (!list.length) {
@@ -1392,7 +1401,10 @@ function renderArticle(id) {
     var seg = h("div", "seg");
     ["unread", "reading", "done"].forEach(function (s) {
       var b = h("button", null, STATUS[s]); b.type = "button"; b.setAttribute("aria-pressed", (uitem(id).status || "unread") === s);
-      b.addEventListener("click", function () { setU(id, { status: s }); Array.prototype.forEach.call(seg.children, function (x) { x.setAttribute("aria-pressed", x === b); }); toast(STATUS[s] + "(으)로 바꿨어요"); });
+      b.addEventListener("click", function () {
+        var prev = uitem(id);
+        setU(id, { status: s, finishedAt: s === "done" ? ((prev.status === "done" && prev.finishedAt) || nowIso()) : null });
+        Array.prototype.forEach.call(seg.children, function (x) { x.setAttribute("aria-pressed", x === b); }); toast(STATUS[s] + "(으)로 바꿨어요"); });
       seg.appendChild(b);
     });
     r.appendChild(seg); c.body.appendChild(r);
