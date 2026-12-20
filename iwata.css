@@ -83,3 +83,14 @@
 .iwt-edit .btns{margin-top:18px;flex-wrap:wrap;}
 .iwt-del{margin-left:auto;color:#c0392b;}
 .iwt-preview{margin-top:26px;}
+
+/* Registered translations first; pending links remain clearly separate. */
+.iwata-items .iwata-list-section{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 8px;padding:0;color:var(--text);}
+.iwata-items .iwata-list-section h2{margin:0;font:700 15px/1.5 var(--font);}
+.iwata-section-count{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;}
+.iwata-items .iwata-section-pending{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);}
+.iwata-items .iwata-section-pending:first-child{margin-top:20px;padding-top:0;border-top:0;}
+.iwata-items .item.iwata-ready-row{background:var(--bg-soft);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;margin:0 0 8px;}
+.iwata-items .item.iwata-ready-row a.iwata-row-link{padding:14px 12px;}
+.iwata-row-meta .iwata-ready-badge{background:var(--accent);color:var(--bg);font-size:11px;font-weight:700;line-height:1.5;padding:2px 7px;border-radius:4px;}
+.iwata-items .item.iwata-pending-row:not(.is-done) h2{color:var(--text-2);}

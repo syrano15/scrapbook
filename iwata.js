@@ -93,6 +93,8 @@
       var term=norm(st.q).trim().replace(/\s+/g," ");
       var list=subset.filter(function(e){return matchStatus(e,st.status)&&(!term||norm([e.title,e.originalTitle,e.series,e.description,groupLabel(e.group)].join(" ")).indexOf(term)>=0);});
       list.sort(function(a,b){
+        var readyOrder=Number(!!articleOf(b))-Number(!!articleOf(a));
+        if(readyOrder)return readyOrder;
         if(st.sort==="title")return a.title.localeCompare(b.title,"ko");
         if(!a.date&&!b.date)return a.title.localeCompare(b.title,"ko");if(!a.date)return 1;if(!b.date)return -1;
         return st.sort==="old"? a.date.localeCompare(b.date):b.date.localeCompare(a.date);
@@ -101,8 +103,18 @@
       ul.innerHTML="";footer.innerHTML="";
       if(!data.length){ul.appendChild(h("li","empty","색인을 불러오지 못했어요. 인터넷 연결 후 새로고침해 주세요."));return;}
       if(!list.length){ul.appendChild(h("li","empty","조건에 맞는 인터뷰가 없어요."));return;}
-      list.slice(0,Math.max(36,st.limit||36)).forEach(function(e){
-        var li=h("li","item row"+(statusOf(e)==="done"?" is-done":""));
+      var readyCount=list.filter(articleOf).length;
+      // Every registered translation stays visible; paginate only the pending group.
+      var limit=Math.min(list.length,readyCount+Math.max(36,st.limit||36));
+      list.slice(0,limit).forEach(function(e,i){
+        var isReady=!!articleOf(e);
+        if(i===0||i===readyCount){
+          var section=h("li","iwata-list-section "+(isReady?"iwata-section-ready":"iwata-section-pending"));
+          section.appendChild(h("h2",null,isReady?"한국어 본문 있음":"본문 준비 중"));
+          section.appendChild(h("span","iwata-section-count",(isReady?readyCount:list.length-readyCount)+"개"));
+          ul.appendChild(section);
+        }
+        var li=h("li","item row"+(isReady?" iwata-ready-row":" iwata-pending-row")+(statusOf(e)==="done"?" is-done":""));
         var a=internal("","#/iwata/"+encodeURIComponent(e.id),"iwata-row-link");
         a.innerHTML="";a.addEventListener("click",function(){st.y=window.scrollY;save(st);});
         var kicker=h("div","iwata-row-meta");
@@ -115,7 +127,7 @@
         if(statusOf(e)==="done")kicker.appendChild(h("span","badge done","✓ 다 읽음"));
         if(uitem(e.id).favorite)kicker.appendChild(h("span","star","★"));
         if(e.featured)kicker.appendChild(h("span","iwata-pick","추천"));
-        kicker.appendChild(h("span",articleOf(e)?"iwata-pick":"iwata-preparing",articleOf(e)?"한국어 번역":"본문 준비 중"));
+        kicker.appendChild(h("span",isReady?"iwata-ready-badge":"iwata-preparing",isReady?"한국어 바로 읽기":(e.ja||e.en?"원문 링크만":"본문 준비 중")));
         a.appendChild(kicker);
         a.appendChild(h("h2",null,e.title));a.appendChild(h("div","iwata-original",e.originalTitle));
         if(e.description)a.appendChild(h("p","iwata-description",e.description));
@@ -124,7 +136,7 @@
         if(e.en)meta.appendChild(h("span",null,"영어 원문"));
         a.appendChild(meta);li.appendChild(a);ul.appendChild(li);
       });
-      if(list.length>st.limit){var more=h("button","btn iwata-more","더 보기 ("+Math.min(st.limit,list.length)+" / "+list.length+")");more.type="button";more.addEventListener("click",function(){st.limit+=36;save(st);paint();});footer.appendChild(more);}
+      if(list.length>limit){var more=h("button","btn iwata-more","더 보기 ("+limit+" / "+list.length+")");more.type="button";more.addEventListener("click",function(){st.limit+=36;save(st);paint();});footer.appendChild(more);}
       footer.appendChild(h("p","iwata-footnote","한국어 본문이 없는 항목은 준비 중이에요. 모든 인터뷰의 원문 링크와 사진 출처는 가능한 범위에서 유지합니다."));
     }
     q.addEventListener("input",debounce(function(){st.q=q.value;reset();},120));
