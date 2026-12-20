@@ -2,10 +2,14 @@
 (function () {
   "use strict";
   var GROUPS = [["all","전체"],["wiiu","Wii U"],["n3ds","Nintendo 3DS"],["wii","Wii"],["ds","Nintendo DS"],["other","특별 인터뷰"]];
-  var STATES = [["all","전체"],["featured","추천"],["unread","읽을 글"],["reading","읽는 중"],["done","다 읽음"],["fav","즐겨찾기"]];
+  var STATES = [["all","전체"],["ready","본문 있음"],["link_only","본문 준비 중"],["featured","추천"],["unread","읽을 글"],["reading","읽는 중"],["done","다 읽음"],["fav","즐겨찾기"]];
   var STORAGE = "scrapbook.iwata.liststate";
   var PHOTO_SOURCE = "https://commons.wikimedia.org/wiki/File:Satoru_Iwata_GDC_2011_(3x4_cropped).jpg";
   function catalog() { return window.IWATA_CATALOG || {entries:[],sourceJa:"https://www.nintendo.co.jp/corporate/links/index.html",sourceEn:"https://iwataasks.nintendo.com/"}; }
+  function articleOf(e) {
+    var a=(window.IWATA_ARTICLES||{})[e.id];
+    return a && typeof a.bodyMarkdown==="string" && a.bodyMarkdown.trim() ? a : null;
+  }
   function groupLabel(k) { var g = GROUPS.filter(function (a) { return a[0] === k; })[0]; return g ? g[1] : ""; }
   function link(label,url,cls) {
     var a = h("a",cls,label);
@@ -43,7 +47,9 @@
     copy.appendChild(h("p","iwata-kicker","社長が訊く · IWATA ASKS"));
     copy.appendChild(h("h1",null,"이와타가 묻는다"));
     copy.appendChild(h("p","iwata-years","2006–2015 · 닌텐도 개발자 인터뷰"));
-    copy.appendChild(h("p","iwata-intro-text","게임을 만드는 사람들의 이야기. 플랫폼과 제목으로 공식 원문을 찾아 읽고, 나만의 기록을 남겨 보세요."));
+    copy.appendChild(h("p","iwata-intro-text","닌텐도 개발자들의 이야기. 한국어 읽을거리가 준비된 인터뷰는 스크랩북에서 바로 읽을 수 있어요."));
+    var total=catalog().entries.length, ready=catalog().entries.filter(articleOf).length;
+    copy.appendChild(h("p","iwata-content-count","한국어 본문 "+ready+" / "+total+" · 준비 중 "+(total-ready)));
     copy.appendChild(sourceLinks());
     var fig=h("figure","iwata-portrait");
     var im=h("img");im.src="iwata-portrait.jpg";im.width=704;im.height=939;im.alt="2011년 GDC의 이와타 사토루";im.decoding="async";
@@ -82,7 +88,7 @@
         group.appendChild(chip(g[1],st.group===g[0],function(){st.group=g[0];reset();},n));
       });
       var subset=data.filter(function(e){return st.group==="all"||e.group===st.group;});
-      function matchStatus(e,k){return k==="all"||(k==="featured"&&e.featured)||(k==="fav"&&uitem(e.id).favorite)||statusOf(e)===k;}
+      function matchStatus(e,k){return k==="all"||(k==="ready"&&!!articleOf(e))||(k==="link_only"&&!articleOf(e))||(k==="featured"&&e.featured)||(k==="fav"&&uitem(e.id).favorite)||statusOf(e)===k;}
       STATES.forEach(function(s){filters.appendChild(chip(s[1],st.status===s[0],function(){st.status=s[0];reset();},subset.filter(function(e){return matchStatus(e,s[0]);}).length));});
       var term=norm(st.q).trim().replace(/\s+/g," ");
       var list=subset.filter(function(e){return matchStatus(e,st.status)&&(!term||norm([e.title,e.originalTitle,e.series,e.description,groupLabel(e.group)].join(" ")).indexOf(term)>=0);});
@@ -109,6 +115,7 @@
         if(statusOf(e)==="done")kicker.appendChild(h("span","badge done","✓ 다 읽음"));
         if(uitem(e.id).favorite)kicker.appendChild(h("span","star","★"));
         if(e.featured)kicker.appendChild(h("span","iwata-pick","추천"));
+        kicker.appendChild(h("span",articleOf(e)?"iwata-pick":"iwata-preparing",articleOf(e)?"한국어 본문":"본문 준비 중"));
         a.appendChild(kicker);
         a.appendChild(h("h2",null,e.title));a.appendChild(h("div","iwata-original",e.originalTitle));
         if(e.description)a.appendChild(h("p","iwata-description",e.description));
@@ -118,7 +125,7 @@
         a.appendChild(meta);li.appendChild(a);ul.appendChild(li);
       });
       if(list.length>st.limit){var more=h("button","btn iwata-more","더 보기 ("+Math.min(st.limit,list.length)+" / "+list.length+")");more.type="button";more.addEventListener("click",function(){st.limit+=36;save(st);paint();});footer.appendChild(more);}
-      footer.appendChild(h("p","iwata-footnote","공식 색인의 제목과 공개일을 기준으로 정리했어요. 한국어 제목은 일부 설명형 번역이며, 본문과 인터뷰 사진은 공식 원문에서 확인할 수 있어요."));
+      footer.appendChild(h("p","iwata-footnote","한국어 본문이 없는 항목은 준비 중이에요. 모든 인터뷰의 원문 링크와 사진 출처는 가능한 범위에서 유지합니다."));
     }
     q.addEventListener("input",debounce(function(){st.q=q.value;reset();},120));
     paint();requestAnimationFrame(function(){if(st.y)window.scrollTo(0,st.y);else window.scrollTo(0,0);});
@@ -139,6 +146,19 @@
     header.appendChild(h("h1","art-title",e.title));header.appendChild(h("p","art-orig",e.originalTitle));
     if(e.series)header.appendChild(h("p","art-sub",e.series+(e.episode?" "+e.episode+"편":"")));
     main.appendChild(header);
+    var article=articleOf(e);
+    if(article){
+      header.appendChild(h("p","iwata-content-count","한국어 읽을거리 · 공식 인터뷰 기반 개발비화 기사"));
+      var body=h("article","prose iwata-full-article");
+      body.setAttribute("aria-label","한국어 읽을거리 본문");
+      body.innerHTML=md(article.bodyMarkdown,{n:0,checks:{}});
+      main.appendChild(body);
+    }else{
+      var waiting=h("div","iwata-read-box iwata-awaiting");
+      waiting.appendChild(h("h2",null,"한국어 본문 준비 중"));
+      waiting.appendChild(h("p","iwata-hint","이 항목은 아직 스크랩북에서 읽을 한국어 본문이 없어요. 아래 공식 원문은 바로 확인할 수 있어요."));
+      main.appendChild(waiting);
+    }
     var src=h("section","iwata-read-box");src.appendChild(h("h2",null,"원문 읽기"));
     var actions=h("div","btns");
     function openRead(label,url,p){var a=link(label,url,p?"btn primary":"btn");a.addEventListener("click",function(){if(statusOf(e)==="unread"){setU(id,{status:"reading",openedAt:nowIso()});paintStatus();}});return a;}
@@ -146,18 +166,12 @@
     if(e.en)actions.appendChild(openRead("영어 원문 열기 ↗",e.en,!e.ja));
     if(!e.ja&&!e.en)actions.appendChild(link("공식 색인 확인 ↗",catalog().sourceJa,"btn"));
     src.appendChild(actions);
-    src.appendChild(h("p","iwata-hint",!e.ja?"공식 색인에 수록되어 있지만 개별 원문 주소는 제공되지 않아요.":e.kind==="video"?"공식 페이지에 등록된 영상으로 이동해요.":"원문 페이지에서 인터뷰 전문과 게시된 사진을 볼 수 있어요. 이곳은 원문 색인 및 개인 기록 공간이에요."));
+    src.appendChild(h("p","iwata-hint",!e.ja?"공식 색인에 수록되어 있지만 개별 원문 주소는 제공되지 않아요.":e.kind==="video"?"공식 페이지에 등록된 영상으로 이동해요.":"공식 원문에는 전체 대화와 사진이 있어요. 일본어 페이지를 열고 Chrome 또는 Edge의 한국어 페이지 번역을 사용하면 사진과 함께 읽을 수 있어요."));
     if(!e.en&&e.ja&&e.kind!=="video")src.appendChild(h("p","iwata-hint","영어판은 공식 영어 색인에서 확인되는 대응 링크가 아직 없어요."));
     main.appendChild(src);
-    if(e.description){
+    if(!article&&e.description){
       var intro=h("section","iwata-detail-section");intro.appendChild(h("h2",null,"읽을거리 소개"));intro.appendChild(h("p",null,e.description));main.appendChild(intro);
-      if(e.readingNotes && e.readingNotes.length){
-        var summary=h("section","iwata-detail-section iwata-reading-notes");summary.appendChild(h("h2",null,"개발 비화 · 핵심 내용"));
-        e.readingNotes.forEach(function(t){summary.appendChild(h("p",null,t));});
-        summary.appendChild(h("div","iwata-footnote","공식 인터뷰를 바탕으로 정리한 소개이며, 전문 번역은 아니에요."));
-        main.appendChild(summary);
-      }
-      if(e.pmThought){var analysis=h("section","iwata-detail-section");analysis.appendChild(h("h2",null,"PM·QA 관점에서"));analysis.appendChild(h("p",null,e.pmThought));analysis.appendChild(h("div","iwata-footnote","인터뷰 본문과 구분한 별도의 해석이에요."));main.appendChild(analysis);}
+
     }
     function sectionLinks(title,items){
       if(!items||!items.length)return;
@@ -184,7 +198,7 @@
     function paintStatus(){stbox.innerHTML="";["unread","reading","done"].forEach(function(s){var b=h("button",null,STATUS[s]);b.type="button";b.setAttribute("aria-pressed",statusOf(e)===s);b.addEventListener("click",function(){var old=uitem(id);setU(id,{status:s,finishedAt:s==="done"?(old.finishedAt||nowIso()):null});paintStatus();toast(STATUS[s]+"(으)로 바꿨어요");});stbox.appendChild(b);});}
     paintStatus();
     personal.appendChild(h("div","sec-title","내 메모"));
-    var memo=h("textarea","memo");memo.value=uitem(id).memo||"";memo.placeholder="원문을 읽고 알게 된 내용을 적어 두세요.";memo.setAttribute("aria-label","내 메모");
+    var memo=h("textarea","memo");memo.value=uitem(id).memo||"";memo.placeholder="읽고 알게 된 내용을 적어 두세요.";memo.setAttribute("aria-label","내 메모");
     var memoState=h("div","memo-state");
     memo.addEventListener("input",function(){setU(id,{memo:memo.value});memoState.textContent="이 기기에 저장했어요. 상단에 동기화 상태가 표시돼요.";});
     personal.appendChild(memo);personal.appendChild(memoState);main.appendChild(personal);

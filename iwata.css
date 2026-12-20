@@ -52,3 +52,9 @@
 .iwata-reading-notes p+p{margin-top:14px!important;}
 .iwata-photo-links{display:flex;flex-wrap:wrap;gap:8px;}
 .iwata-photo-links .btn{height:38px;font-size:13px;padding:0 12px;}
+
+.iwata-content-count{font-size:13px;font-weight:650;color:var(--accent);line-height:1.6;margin:8px 0 12px;}
+.iwata-preparing{color:var(--muted);}
+.iwata-full-article{padding-top:10px;padding-bottom:20px;border-bottom:1px solid var(--line);}
+.iwata-full-article a{overflow-wrap:anywhere;}
+.iwata-awaiting .iwata-hint{margin-top:0;}
