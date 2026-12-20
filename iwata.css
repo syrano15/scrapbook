@@ -58,3 +58,28 @@
 .iwata-full-article{padding-top:10px;padding-bottom:20px;border-bottom:1px solid var(--line);}
 .iwata-full-article a{overflow-wrap:anywhere;}
 .iwata-awaiting .iwata-hint{margin-top:0;}
+
+/* 내가 등록한 번역 (iwata-user.js) */
+.iw-loading{color:var(--muted);font-size:14px;padding:24px 0;margin:0;}
+.iwt{padding:4px 0 20px;}
+.iwt-seg{margin:4px 0 14px;}
+.iwt-seg button{transition:background-color .16s ease,color .16s ease,transform .12s ease;}
+.iwt-seg button:active{transform:scale(.97);}
+.iwt-note{font-size:12.5px;line-height:1.6;color:var(--muted);margin:0 0 12px;}
+.iwt-body h2{font:700 21px/1.45 var(--font-read);letter-spacing:-.02em;margin:30px 0 10px;text-wrap:balance;}
+.iwt-body p{text-wrap:pretty;overflow-wrap:anywhere;}
+.iwt-body strong{color:var(--text);}
+.iwt-body blockquote{font-size:.88em;color:var(--text-2);}
+.iwt-fig{margin:22px 0 8px;}
+.iwt-fig img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px;background:var(--bg-soft);}
+.iwt-fig figcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:6px;}
+.iwt-actions{margin-top:14px;}
+.iwt-edit .iwt-field{margin-top:18px;}
+.iwt-field-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.iwt-field-top .sec-title{margin:0;}
+.iwt-file{height:36px;font-size:13px;padding:0 12px;}
+.iwt-ta{width:100%;height:280px;font-family:var(--font);}
+.iwt-edit input.field{width:100%;margin-top:8px;}
+.iwt-edit .btns{margin-top:18px;flex-wrap:wrap;}
+.iwt-del{margin-left:auto;color:#c0392b;}
+.iwt-preview{margin-top:26px;}

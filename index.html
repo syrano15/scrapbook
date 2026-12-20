@@ -393,7 +393,7 @@ textarea.field { height: 240px; padding: 12px 14px; line-height: 1.55; resize: v
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="iwata-catalog.js"></script>
-<script src="iwata-articles.js"></script>
+<script src="iwata-user.js"></script>
 <script src="iwata.js"></script>
 <script>
 "use strict";
@@ -711,7 +711,7 @@ function route() {
   hideQPill();
   if (!token()) return renderSetup();
   var parts = hsh.split("/");
-  if (parts[0] === "iwata" && typeof renderIwataList === "function") return parts[1] ? renderIwataDetail(decodeURIComponent(parts[1])) : renderIwataList();
+  if (parts[0] === "iwata" && typeof renderIwataList === "function") return parts[1] ? (parts[2] === "edit" && window.IwataUser && typeof iwataFind === "function" && iwataFind(decodeURIComponent(parts[1])) && token() ? IwataUser.renderEditor(iwataFind(decodeURIComponent(parts[1]))) : renderIwataDetail(decodeURIComponent(parts[1]))) : renderIwataList();
   if (parts[0] === "a" && parts[1]) return renderArticle(decodeURIComponent(parts[1]));
   if (parts[0] === "add") return renderImport(parts[1] ? decodeURIComponent(parts[1]) : null);
   if (parts[0] === "settings") return renderSettings();

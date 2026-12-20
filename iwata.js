@@ -6,10 +6,8 @@
   var STORAGE = "scrapbook.iwata.liststate";
   var PHOTO_SOURCE = "https://commons.wikimedia.org/wiki/File:Satoru_Iwata_GDC_2011_(3x4_cropped).jpg";
   function catalog() { return window.IWATA_CATALOG || {entries:[],sourceJa:"https://www.nintendo.co.jp/corporate/links/index.html",sourceEn:"https://iwataasks.nintendo.com/"}; }
-  function articleOf(e) {
-    var a=(window.IWATA_ARTICLES||{})[e.id];
-    return a && typeof a.bodyMarkdown==="string" && a.bodyMarkdown.trim() ? a : null;
-  }
+  /* 본문 = 내가 등록한 번역(비공개 저장소 iwata/translations/). AI 재구성 기사는 쓰지 않는다. */
+  function articleOf(e) { return window.IwataUser && IwataUser.has(e.id); }
   function groupLabel(k) { var g = GROUPS.filter(function (a) { return a[0] === k; })[0]; return g ? g[1] : ""; }
   function link(label,url,cls) {
     var a = h("a",cls,label);
@@ -47,7 +45,7 @@
     copy.appendChild(h("p","iwata-kicker","社長が訊く · IWATA ASKS"));
     copy.appendChild(h("h1",null,"이와타가 묻는다"));
     copy.appendChild(h("p","iwata-years","2006–2015 · 닌텐도 개발자 인터뷰"));
-    copy.appendChild(h("p","iwata-intro-text","닌텐도 개발자들의 이야기. 한국어 읽을거리가 준비된 인터뷰는 스크랩북에서 바로 읽을 수 있어요."));
+    copy.appendChild(h("p","iwata-intro-text","닌텐도 개발자들의 이야기. 직접 준비한 한국어 번역을 등록한 인터뷰는 스크랩북에서 바로 읽을 수 있어요."));
     var total=catalog().entries.length, ready=catalog().entries.filter(articleOf).length;
     copy.appendChild(h("p","iwata-content-count","한국어 본문 "+ready+" / "+total+" · 준비 중 "+(total-ready)));
     copy.appendChild(sourceLinks());
@@ -82,6 +80,8 @@
     var footer=h("div","iwata-footer");main.appendChild(footer);$app.appendChild(main);
     function reset(){st.limit=36;st.y=0;save(st);paint();}
     function paint(){
+      var cnt=main.querySelector(".iwata-hero .iwata-content-count");
+      if(cnt){var total=data.length,ready=data.filter(articleOf).length;cnt.textContent="한국어 본문 "+ready+" / "+total+" · 준비 중 "+(total-ready);}
       group.innerHTML="";filters.innerHTML="";
       GROUPS.forEach(function(g){
         var n=data.filter(function(e){return g[0]==="all"||e.group===g[0];}).length;
@@ -115,7 +115,7 @@
         if(statusOf(e)==="done")kicker.appendChild(h("span","badge done","✓ 다 읽음"));
         if(uitem(e.id).favorite)kicker.appendChild(h("span","star","★"));
         if(e.featured)kicker.appendChild(h("span","iwata-pick","추천"));
-        kicker.appendChild(h("span",articleOf(e)?"iwata-pick":"iwata-preparing",articleOf(e)?"한국어 본문":"본문 준비 중"));
+        kicker.appendChild(h("span",articleOf(e)?"iwata-pick":"iwata-preparing",articleOf(e)?"한국어 번역":"본문 준비 중"));
         a.appendChild(kicker);
         a.appendChild(h("h2",null,e.title));a.appendChild(h("div","iwata-original",e.originalTitle));
         if(e.description)a.appendChild(h("p","iwata-description",e.description));
@@ -128,6 +128,7 @@
       footer.appendChild(h("p","iwata-footnote","한국어 본문이 없는 항목은 준비 중이에요. 모든 인터뷰의 원문 링크와 사진 출처는 가능한 범위에서 유지합니다."));
     }
     q.addEventListener("input",debounce(function(){st.q=q.value;reset();},120));
+    if(window.IwataUser)IwataUser.loadIndex().then(function(){if(view&&view.refresh===paint)paint();});
     paint();requestAnimationFrame(function(){if(st.y)window.scrollTo(0,st.y);else window.scrollTo(0,0);});
     view={refresh:paint,leave:function(){st.y=window.scrollY;save(st);}};
   }
@@ -146,19 +147,28 @@
     header.appendChild(h("h1","art-title",e.title));header.appendChild(h("p","art-orig",e.originalTitle));
     if(e.series)header.appendChild(h("p","art-sub",e.series+(e.episode?" "+e.episode+"편":"")));
     main.appendChild(header);
-    var article=articleOf(e);
-    if(article){
-      header.appendChild(h("p","iwata-content-count","한국어 읽을거리 · 공식 인터뷰 기반 개발비화 기사"));
-      var body=h("article","prose iwata-full-article");
-      body.setAttribute("aria-label","한국어 읽을거리 본문");
-      body.innerHTML=md(article.bodyMarkdown,{n:0,checks:{}});
-      main.appendChild(body);
-    }else{
+    var slot=h("div","iw-slot");main.appendChild(slot);
+    var canEdit=e.kind==="interview"&&!!window.IwataUser;
+    function editLink(label){var a=internal(label,"#/iwata/"+encodeURIComponent(id)+"/edit","btn");return a;}
+    function awaiting(){
+      slot.innerHTML="";
       var waiting=h("div","iwata-read-box iwata-awaiting");
       waiting.appendChild(h("h2",null,"한국어 본문 준비 중"));
-      waiting.appendChild(h("p","iwata-hint","이 항목은 아직 스크랩북에서 읽을 한국어 본문이 없어요. 아래 공식 원문은 바로 확인할 수 있어요."));
-      main.appendChild(waiting);
+      waiting.appendChild(h("p","iwata-hint","이 인터뷰는 아직 등록한 번역이 없어요."+(canEdit?" 직접 준비한 번역을 등록하면 여기서 읽을 수 있어요.":"")));
+      if(canEdit){var b=h("div","btns iwt-actions");b.appendChild(editLink("번역 등록"));waiting.appendChild(b);}
+      slot.appendChild(waiting);
     }
+    if(canEdit){
+      slot.appendChild(h("p","iw-loading","번역을 확인하는 중…"));
+      IwataUser.loadDoc(id).then(function(r){
+        if(!document.body.contains(slot))return;
+        if(!r||!r.data||!r.data.ko){awaiting();return;}
+        slot.innerHTML="";
+        header.appendChild(h("p","iwata-content-count","내가 등록한 한국어 번역"));
+        IwataUser.render(r.data,slot);
+        var b=h("div","btns iwt-actions");b.appendChild(editLink("번역 수정"));slot.appendChild(b);
+      }).catch(function(){if(document.body.contains(slot))awaiting();});
+    }else awaiting();
     var src=h("section","iwata-read-box");src.appendChild(h("h2",null,"원문 읽기"));
     var actions=h("div","btns");
     function openRead(label,url,p){var a=link(label,url,p?"btn primary":"btn");a.addEventListener("click",function(){if(statusOf(e)==="unread"){setU(id,{status:"reading",openedAt:nowIso()});paintStatus();}});return a;}
@@ -169,7 +179,7 @@
     src.appendChild(h("p","iwata-hint",!e.ja?"공식 색인에 수록되어 있지만 개별 원문 주소는 제공되지 않아요.":e.kind==="video"?"공식 페이지에 등록된 영상으로 이동해요.":"공식 원문에는 전체 대화와 사진이 있어요. 일본어 페이지를 열고 Chrome 또는 Edge의 한국어 페이지 번역을 사용하면 사진과 함께 읽을 수 있어요."));
     if(!e.en&&e.ja&&e.kind!=="video")src.appendChild(h("p","iwata-hint","영어판은 공식 영어 색인에서 확인되는 대응 링크가 아직 없어요."));
     main.appendChild(src);
-    if(!article&&e.description){
+    if(e.description){
       var intro=h("section","iwata-detail-section");intro.appendChild(h("h2",null,"읽을거리 소개"));intro.appendChild(h("p",null,e.description));main.appendChild(intro);
 
     }
@@ -209,4 +219,5 @@
   window.collectionNav=collectionNav;
   window.renderIwataList=renderIwataList;
   window.renderIwataDetail=renderIwataDetail;
+  window.iwataFind=find;
 })();
