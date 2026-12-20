@@ -1,0 +1,54 @@
+/* 기존 스크랩북의 색상·본문 글꼴과 목록형 디자인 재사용 */
+.collection-nav{display:flex;gap:24px;border-bottom:1px solid var(--line);margin:0 0 4px;}
+.collection-link{display:flex;align-items:center;min-height:48px;color:var(--muted);text-decoration:none;font-size:15px;font-weight:650;border-bottom:2px solid transparent;margin-bottom:-1px;padding:0 2px;}
+.collection-link[aria-current="page"]{border-color:var(--text);color:var(--text);font-weight:750;}
+.iwata-main,.iwata-detail{padding-bottom:64px;}
+.iwata-hero{display:flex;align-items:flex-start;gap:24px;padding:30px 0 23px;border-bottom:1px solid var(--line);}
+.iwata-intro{flex:1;min-width:0;}
+.iwata-kicker{font-size:11.5px;letter-spacing:0.055em;color:var(--muted);font-weight:650;margin:0 0 8px;}
+.iwata-hero h1{font-family:var(--font-read);font-size:clamp(28px,5vw,36px);line-height:1.3;letter-spacing:-.04em;margin:0 0 8px;font-weight:700;color:var(--text);}
+.iwata-years,.iwata-intro-text{font-size:14px;margin:0 0 10px;color:var(--text-2);line-height:1.65;}
+.iwata-intro-text{max-width:420px;}
+.iwata-source-links{display:flex;flex-wrap:wrap;gap:4px 15px;font-size:13px;line-height:1.55;}
+.iwata-portrait{flex:0 0 112px;max-width:112px;margin:0;}
+.iwata-portrait img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:5px;background:var(--bg-soft);}
+.iwata-portrait figcaption{font-size:10px;line-height:1.35;color:var(--muted);margin-top:5px;}
+.iwata-portrait figcaption a{color:var(--muted);}
+.iwata-list-head{padding-top:19px;}
+.iwata-results{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px;font-size:12px;}
+.iwata-items .item a.iwata-row-link{padding:14px 0;}
+.iwata-items .item h2{font-size:19px;line-height:1.45;display:block;margin:5px 0 3px;overflow:visible;}
+.iwata-row-meta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;color:var(--muted);font-size:12px;line-height:1.4;}
+.iwata-row-meta .iwata-pick{color:var(--accent);font-weight:650;}
+.iwata-original{color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere;}
+.iwata-items .item .iwata-description{font-size:13.5px;margin-top:7px;color:var(--text-2);}
+.iwata-language{margin-top:5px;color:var(--accent);font-size:12px;}
+.iwata-footer{padding-top:22px;text-align:center;}
+.iwata-more{width:100%;}
+.iwata-footnote{font-size:12px;line-height:1.65;color:var(--muted);margin:16px 0 0;}
+.iwata-detail .art-orig{overflow-wrap:anywhere;}
+.iwata-read-box{margin:24px 0;padding:20px;background:var(--bg-soft);border-radius:12px;}
+.iwata-read-box h2,.iwata-detail-section h2{font:700 17px/1.5 var(--font);margin:0 0 12px;}
+.iwata-read-box .btns{margin-top:0;gap:8px;}
+.iwata-read-box .btn{background:var(--bg);font-size:14px;height:42px;padding:0 15px;}
+.iwata-read-box .btn.primary{background:var(--text);color:var(--bg);}
+.iwata-hint{color:var(--muted);font-size:13px;line-height:1.6;margin:12px 0 0;}
+.iwata-detail-section{padding:22px 0;border-bottom:1px solid var(--line);}
+.iwata-detail-section>p:not(.iwata-footnote){font:var(--fs)/var(--read-lh) var(--font-read);color:var(--text-2);margin:0;}
+.iwata-chapters{list-style:none;padding:0;margin:0;}
+.iwata-chapters li+li{border-top:1px solid var(--line);}
+.iwata-chapters a{display:block;text-decoration:none;padding:12px 0;font-size:15px;line-height:1.5;color:var(--text);}
+.iwata-chapters a:hover{color:var(--accent);}
+.iwata-personal .seg{margin:0 0 24px;}
+@media(max-width:480px){
+  .iwata-hero{gap:15px;padding-top:23px;}
+  .iwata-portrait{flex-basis:84px;max-width:84px;}
+  .iwata-hero h1{font-size:27px;}
+  .iwata-intro-text{font-size:13px;}
+  .iwata-items .item h2{font-size:17px;}
+  .iwata-read-box{padding:16px;}
+  .iwata-read-box .btns .btn{flex:1;min-width:140px;}
+}
+.iwata-reading-notes p+p{margin-top:14px!important;}
+.iwata-photo-links{display:flex;flex-wrap:wrap;gap:8px;}
+.iwata-photo-links .btn{height:38px;font-size:13px;padding:0 12px;}

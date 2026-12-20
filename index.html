@@ -372,6 +372,7 @@ textarea.field { height: 240px; padding: 12px 14px; line-height: 1.55; resize: v
   .topbar, .tabs, .art-end, .art-actions, .qpill { display: none !important; }
 }
 </style>
+<link rel="stylesheet" href="iwata.css">
 <script>
 /* 첫 화면이 번쩍이지 않게 테마를 먼저 정한다 */
 (function () {
@@ -391,6 +392,8 @@ textarea.field { height: 240px; padding: 12px 14px; line-height: 1.55; resize: v
 <button class="qpill" id="qpill" type="button">✎ 이 문장 저장</button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="iwata-catalog.js"></script>
+<script src="iwata.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -707,6 +710,7 @@ function route() {
   hideQPill();
   if (!token()) return renderSetup();
   var parts = hsh.split("/");
+  if (parts[0] === "iwata" && typeof renderIwataList === "function") return parts[1] ? renderIwataDetail(decodeURIComponent(parts[1])) : renderIwataList();
   if (parts[0] === "a" && parts[1]) return renderArticle(decodeURIComponent(parts[1]));
   if (parts[0] === "add") return renderImport(parts[1] ? decodeURIComponent(parts[1]) : null);
   if (parts[0] === "settings") return renderSettings();
@@ -732,8 +736,8 @@ function topbar(opts) {
   var bar = h("header", "topbar"), inner = h("div", "wrap topbar-in" + (opts.tight ? " tight" : ""));
   bar.appendChild(inner);
   if (opts.back) {
-    var b = h("a", "icon-btn back"); b.href = "#/"; b.innerHTML = svg("back") + "<span>목록</span>";
-    b.addEventListener("click", function (e) { if (history.length > 1 && sessionStorage.getItem("sb.fromList")) { e.preventDefault(); history.back(); } });
+    var b = h("a", "icon-btn back"); b.href = opts.backHref || "#/"; b.setAttribute("aria-label", "목록으로 돌아가기"); b.innerHTML = svg("back") + "<span>목록</span>";
+    b.addEventListener("click", function (e) { if (!opts.backHref && history.length > 1 && sessionStorage.getItem("sb.fromList")) { e.preventDefault(); history.back(); } });
     inner.appendChild(b);
   } else {
     var br = h("a", "brand", "스크랩북"); br.href = "#/"; inner.appendChild(br);
@@ -804,6 +808,7 @@ function renderList() {
   var vb = iconBtn("rows", "목록형으로 보기", function () { st.view = st.view === "list" ? "card" : "list"; save(); paintView(); paint(); });
   $app.appendChild(topbar({ right: [vb, themeBtn(), iconBtn("plus", "기사 추가", null, "#/add"), iconBtn("gear", "설정", null, "#/settings")] }));
   var main = h("main", "wrap");
+  if (typeof collectionNav === "function") main.appendChild(collectionNav("articles"));
   var head = h("div", "list-head");
   var q = h("input", "search"); q.type = "search"; q.placeholder = "제목, 작성자, 매체, 태그, 본문 검색"; q.value = st.q; q.setAttribute("aria-label", "검색");
   head.appendChild(q);
