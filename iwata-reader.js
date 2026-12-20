@@ -6,7 +6,7 @@
   var PREF = "scrapbook.iwata.reader";
   var ST_CACHE = "scrapbook.cache.iwata.status";
   var DOC_CACHE = "scrapbook.cache.iw.";
-  var ENGINE_LABEL = { deepl: "DeepL", claude: "Claude", nllb: "NLLB(로컬)", tgemma: "TranslateGemma(로컬)" };
+  var ENGINE_LABEL = { deepl: "DeepL", claude: "Claude" };
   var status = null, statusLoading = null;
 
   function prefs() { return Object.assign({ lang: "ko", engine: "" }, lsGet(PREF, {}) || {}); }
@@ -52,8 +52,7 @@
   function render(doc, slot, opts) {
     opts = opts || {};
     var p = prefs();
-    var ORDER = ["deepl", "claude", "tgemma", "nllb"];
-    var engines = (doc.engines || []).slice().sort(function (x, y) { return (ORDER.indexOf(x) + 99) % 99 - (ORDER.indexOf(y) + 99) % 99; });
+    var engines = doc.engines || [];
     var engine = engines.indexOf(p.engine) >= 0 ? p.engine : (engines[0] || "");
     var hasKo = !!engine;
     var lang = hasKo ? p.lang : "ja";
