@@ -10,9 +10,6 @@
     var a=(window.IWATA_ARTICLES||{})[e.id];
     return a && typeof a.bodyMarkdown==="string" && a.bodyMarkdown.trim() ? a : null;
   }
-  function full(e){return window.IwataReader?IwataReader.info(e.id):null;}
-  function hasBody(e){var f=full(e);return !!((f&&f.korean)||articleOf(e));}
-  function bodyLabel(e){var f=full(e);if(f&&f.korean)return ["iwata-pick","한국어 전문"];if(articleOf(e))return ["iwata-pick","한국어 본문"];if(f)return ["iwata-pick","일본어 원문"];return ["iwata-preparing","본문 준비 중"];}
   function groupLabel(k) { var g = GROUPS.filter(function (a) { return a[0] === k; })[0]; return g ? g[1] : ""; }
   function link(label,url,cls) {
     var a = h("a",cls,label);
@@ -51,7 +48,7 @@
     copy.appendChild(h("h1",null,"이와타가 묻는다"));
     copy.appendChild(h("p","iwata-years","2006–2015 · 닌텐도 개발자 인터뷰"));
     copy.appendChild(h("p","iwata-intro-text","닌텐도 개발자들의 이야기. 한국어 읽을거리가 준비된 인터뷰는 스크랩북에서 바로 읽을 수 있어요."));
-    var total=catalog().entries.length, ready=catalog().entries.filter(hasBody).length;
+    var total=catalog().entries.length, ready=catalog().entries.filter(articleOf).length;
     copy.appendChild(h("p","iwata-content-count","한국어 본문 "+ready+" / "+total+" · 준비 중 "+(total-ready)));
     copy.appendChild(sourceLinks());
     var fig=h("figure","iwata-portrait");
@@ -85,15 +82,13 @@
     var footer=h("div","iwata-footer");main.appendChild(footer);$app.appendChild(main);
     function reset(){st.limit=36;st.y=0;save(st);paint();}
     function paint(){
-      var cnt=main.querySelector(".iwata-hero .iwata-content-count");
-      if(cnt){var total=data.length,ready=data.filter(hasBody).length;cnt.textContent="한국어 본문 "+ready+" / "+total+" · 준비 중 "+(total-ready);}
       group.innerHTML="";filters.innerHTML="";
       GROUPS.forEach(function(g){
         var n=data.filter(function(e){return g[0]==="all"||e.group===g[0];}).length;
         group.appendChild(chip(g[1],st.group===g[0],function(){st.group=g[0];reset();},n));
       });
       var subset=data.filter(function(e){return st.group==="all"||e.group===st.group;});
-      function matchStatus(e,k){return k==="all"||(k==="ready"&&hasBody(e))||(k==="link_only"&&!hasBody(e))||(k==="featured"&&e.featured)||(k==="fav"&&uitem(e.id).favorite)||statusOf(e)===k;}
+      function matchStatus(e,k){return k==="all"||(k==="ready"&&!!articleOf(e))||(k==="link_only"&&!articleOf(e))||(k==="featured"&&e.featured)||(k==="fav"&&uitem(e.id).favorite)||statusOf(e)===k;}
       STATES.forEach(function(s){filters.appendChild(chip(s[1],st.status===s[0],function(){st.status=s[0];reset();},subset.filter(function(e){return matchStatus(e,s[0]);}).length));});
       var term=norm(st.q).trim().replace(/\s+/g," ");
       var list=subset.filter(function(e){return matchStatus(e,st.status)&&(!term||norm([e.title,e.originalTitle,e.series,e.description,groupLabel(e.group)].join(" ")).indexOf(term)>=0);});
@@ -120,7 +115,7 @@
         if(statusOf(e)==="done")kicker.appendChild(h("span","badge done","✓ 다 읽음"));
         if(uitem(e.id).favorite)kicker.appendChild(h("span","star","★"));
         if(e.featured)kicker.appendChild(h("span","iwata-pick","추천"));
-        var bl=bodyLabel(e);kicker.appendChild(h("span",bl[0],bl[1]));
+        kicker.appendChild(h("span",articleOf(e)?"iwata-pick":"iwata-preparing",articleOf(e)?"한국어 본문":"본문 준비 중"));
         a.appendChild(kicker);
         a.appendChild(h("h2",null,e.title));a.appendChild(h("div","iwata-original",e.originalTitle));
         if(e.description)a.appendChild(h("p","iwata-description",e.description));
@@ -133,7 +128,6 @@
       footer.appendChild(h("p","iwata-footnote","한국어 본문이 없는 항목은 준비 중이에요. 모든 인터뷰의 원문 링크와 사진 출처는 가능한 범위에서 유지합니다."));
     }
     q.addEventListener("input",debounce(function(){st.q=q.value;reset();},120));
-    if(window.IwataReader)IwataReader.loadStatus().then(function(){if(view&&view.refresh===paint)paint();});
     paint();requestAnimationFrame(function(){if(st.y)window.scrollTo(0,st.y);else window.scrollTo(0,0);});
     view={refresh:paint,leave:function(){st.y=window.scrollY;save(st);}};
   }
@@ -153,21 +147,17 @@
     if(e.series)header.appendChild(h("p","art-sub",e.series+(e.episode?" "+e.episode+"편":"")));
     main.appendChild(header);
     var article=articleOf(e);
-    var slot=h("div","iw-slot");main.appendChild(slot);
-    var fullShown=false;
-    function legacyBody(){
     if(article){
       header.appendChild(h("p","iwata-content-count","한국어 읽을거리 · 공식 인터뷰 기반 개발비화 기사"));
       var body=h("article","prose iwata-full-article");
       body.setAttribute("aria-label","한국어 읽을거리 본문");
       body.innerHTML=md(article.bodyMarkdown,{n:0,checks:{}});
-      slot.appendChild(body);
+      main.appendChild(body);
     }else{
       var waiting=h("div","iwata-read-box iwata-awaiting");
       waiting.appendChild(h("h2",null,"한국어 본문 준비 중"));
       waiting.appendChild(h("p","iwata-hint","이 항목은 아직 스크랩북에서 읽을 한국어 본문이 없어요. 아래 공식 원문은 바로 확인할 수 있어요."));
-      slot.appendChild(waiting);
-    }
+      main.appendChild(waiting);
     }
     var src=h("section","iwata-read-box");src.appendChild(h("h2",null,"원문 읽기"));
     var actions=h("div","btns");
@@ -214,18 +204,6 @@
     personal.appendChild(memo);personal.appendChild(memoState);main.appendChild(personal);
     var source=h("section","iwata-detail-section");source.appendChild(h("h2",null,"출처"));source.appendChild(sourceLinks());source.appendChild(h("p","iwata-footnote","제목과 공개일: Nintendo 공식 색인. 원문과 사진의 권리는 각 권리자에게 있어요."));main.appendChild(source);
     $app.appendChild(main);
-    if(window.IwataReader&&e.kind==="interview"&&e.ja){
-      slot.appendChild(h("p","iw-loading","본문을 불러오는 중…"));
-      IwataReader.loadDoc(id).then(function(doc){
-        if(!document.body.contains(slot))return;
-        slot.innerHTML="";
-        if(!doc||!doc.chapters||!doc.chapters.length){legacyBody();return;}
-        fullShown=true;
-        header.appendChild(h("p","iwata-content-count",doc.engines&&doc.engines.length?"공식 인터뷰 전문 · 한국어 번역":"공식 인터뷰 전문 · 일본어 원문(번역 전)"));
-        IwataReader.render(doc,slot);
-        if(photoSec)photoSec.hidden=true;
-      }).catch(function(){if(document.body.contains(slot)){slot.innerHTML="";legacyBody();}});
-    }else legacyBody();
     view={refresh:function(){paintStatus();paintFavorite();if(document.activeElement!==memo)memo.value=uitem(id).memo||"";},leave:function(){if(dirty)queueSave(800);}};
   }
   window.collectionNav=collectionNav;
