@@ -76,9 +76,101 @@
     var sort=h("select","sort");sort.setAttribute("aria-label","인터뷰 정렬");
     [["new","최근 공개순"],["old","오래된 순"],["title","제목순"]].forEach(function(o){var p=h("option",null,o[1]);p.value=o[0];sort.appendChild(p);});sort.value=st.sort;
     sort.addEventListener("change",function(){st.sort=sort.value;reset();});info.appendChild(sort);main.appendChild(info);
-    var ul=h("ul","items compact iwata-items");main.appendChild(ul);
+    var ul=h("ul","iwata-items");main.appendChild(ul);
     var footer=h("div","iwata-footer");main.appendChild(footer);$app.appendChild(main);
-    function reset(){st.limit=36;st.y=0;save(st);paint();}
+    /* 준비된 글: 대담 사진 표지 + 장 목록 + 분량. 내용이 그대로면 만들어 둔 카드를 다시 써서 깜빡이지 않게 한다. */
+    var cards={};
+    function readyCard(e){
+      var info=IwataUser.info(e.id)||{},status=statusOf(e),fav=!!uitem(e.id).favorite,key=[info.updatedAt,status,fav].join("|");
+      if(cards[e.id]&&cards[e.id].key===key)return cards[e.id].el;
+      var li=h("li","iwc iwc-"+e.group+(status==="done"?" is-done":""));cards[e.id]={key:key,el:li};
+      var a=internal("","#/iwata/"+encodeURIComponent(e.id),"iwc-link");
+      a.addEventListener("click",function(){st.y=window.scrollY;save(st);});
+      var cover=h("div","iwc-cover");cover.setAttribute("aria-hidden","true");cover.appendChild(h("span",null,e.title));a.appendChild(cover);
+      var body=h("div","iwc-body"),top=h("div","iwc-top");
+      top.appendChild(h("span","iwc-plat",groupLabel(e.group)));
+      if(e.date)top.appendChild(h("span",null,fmtDate(e.date)));
+      if(e.featured)top.appendChild(h("span","iwata-pick","추천"));
+      if(fav)top.appendChild(h("span","star","★"));
+      if(status==="done")top.appendChild(h("span",null,"✓ 다 읽음"));
+      body.appendChild(top);
+      body.appendChild(h("h3",null,e.title));
+      body.appendChild(h("p","iwc-orig",e.originalTitle));
+      if(e.description)body.appendChild(h("p","iwc-desc",e.description));
+      var toc=h("ol","iwc-toc");toc.hidden=true;body.appendChild(toc);
+      var foot=h("div","iwc-foot"),stat=h("span","iwc-stat"),n=info.chars||0;
+      function paintStat(m){
+        stat.textContent=[m&&m.chapters.length?m.chapters.length+"장":"",m&&m.photos?"사진 "+m.photos+"장":"",n?"약 "+Math.max(1,Math.round(n/500))+"분":""].filter(Boolean).join(" · ");
+      }
+      paintStat(null);foot.appendChild(stat);
+      foot.appendChild(h("span","iwc-cta",status==="reading"?"이어 읽기":status==="done"?"다시 읽기":"읽기"));
+      body.appendChild(foot);a.appendChild(body);li.appendChild(a);
+      IwataUser.summary(e.id).then(function(m){
+        paintStat(m);
+        m.chapters.forEach(function(t){toc.appendChild(h("li",null,t));});
+        if(m.chapters.length>3)toc.appendChild(h("li","iwc-toc-more","외 "+(m.chapters.length-3)+"장"));
+        toc.hidden=!m.chapters.length;
+        /* 표지 후보: 본문의 대담 배너 → 원문 페이지의 배너 → 본문 첫 사진. 모두 실패하면 색 표지로 남는다. */
+        var list=[m.banner,/\/interview\/.+\/index\.html$/.test(e.ja||"")?e.ja.replace(/index\.html$/,"img/mainvisual1.jpg"):"",m.photo].filter(Boolean);
+        (function next(){
+          var src=list.shift();if(!src)return;
+          var im=h("img");im.alt="";im.decoding="async";
+          im.addEventListener("load",function(){im.classList.toggle("is-photo",im.naturalWidth/im.naturalHeight<2);cover.appendChild(im);requestAnimationFrame(function(){requestAnimationFrame(function(){im.classList.add("on");});});});
+          im.addEventListener("error",next);im.src=src;
+        })();
+      }).catch(function(){});
+      return li;
+    }
+    /* 준비 안 된 글: 한 줄 목록. 누르면 원문 링크와 번역 붙여넣기가 펼쳐진다. */
+    var SHORT={wiiu:"Wii U",n3ds:"3DS",wii:"Wii",ds:"DS",other:"특별"},opened=null;
+    function pendingPanel(e){
+      var inner=h("div","iwp-inner");
+      inner.appendChild(h("p","iwp-orig",e.originalTitle));
+      if(e.description)inner.appendChild(h("p","iwp-desc",(e.featured?"추천 · ":"")+e.description));
+      var acts=h("div","iwp-acts");
+      if(e.ja)acts.appendChild(link(e.kind==="video"?"일본어 영상 ↗":"일본어 원문 ↗",e.ja,"btn"));
+      if(e.en)acts.appendChild(link("영어 원문 ↗",e.en,"btn"));
+      if(!e.ja&&!e.en)acts.appendChild(link("공식 색인 ↗",catalog().sourceJa,"btn"));
+      function go(label,hash,cls){var a=internal(label,hash,cls);a.addEventListener("click",function(){st.y=window.scrollY;save(st);});return a;}
+      var base="#/iwata/"+encodeURIComponent(e.id);
+      if(e.kind==="interview"&&window.IwataUser)acts.appendChild(go("번역 붙여넣기",base+"/edit","btn primary"));
+      inner.appendChild(acts);
+      if(e.sections&&e.sections.length>1){
+        var secs=h("div","iwp-secs");secs.appendChild(h("span",null,"장별 원문"));
+        e.sections.forEach(function(s,i){var a=link(String(i+1),s.url);a.title=s.title;a.setAttribute("aria-label",(i+1)+"장 원문: "+s.title);secs.appendChild(a);});
+        inner.appendChild(secs);
+      }
+      inner.appendChild(go("메모·읽기 상태 보기",base,"iwp-more"));
+      return inner;
+    }
+    function pendingRow(e){
+      var li=h("li","iwp"+(statusOf(e)==="done"?" is-done":"")),b=h("button","iwp-row");b.type="button";
+      b.appendChild(h("span","iwp-title",e.title));
+      var meta=h("span","iwp-meta",[SHORT[e.group],e.kind==="video"?"영상":e.kind==="series"?"색인":"",(e.date||"").slice(0,4)].filter(Boolean).join(" · "));
+      if(uitem(e.id).favorite)meta.insertBefore(h("span","star","★ "),meta.firstChild);
+      if(statusOf(e)==="done")meta.insertBefore(document.createTextNode("✓ "),meta.firstChild);
+      b.appendChild(meta);
+      var chev=h("span","iwp-chev");chev.setAttribute("aria-hidden","true");
+      chev.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>';
+      b.appendChild(chev);li.appendChild(b);
+      var box=h("div","iwp-panel");box.id="iwp-"+e.id;b.setAttribute("aria-controls",box.id);li.appendChild(box);
+      var timer;
+      function set(on,instant){
+        clearTimeout(timer);b.setAttribute("aria-expanded",on);
+        if(on){if(!box.firstChild)box.appendChild(pendingPanel(e));if(!instant)box.offsetHeight;}
+        else timer=setTimeout(function(){box.innerHTML="";},220);
+        li.classList.toggle("open",on);
+        if(on)opened={id:e.id,close:function(){set(false);}};
+      }
+      b.addEventListener("click",function(){
+        var on=!li.classList.contains("open");
+        if(opened){var o=opened;opened=null;if(o.id!==e.id)o.close();}
+        set(on);st.open=on?e.id:null;save(st);
+      });
+      b.setAttribute("aria-expanded","false");if(st.open===e.id)set(true,true);
+      return li;
+    }
+    function reset(){st.open=null;st.limit=36;st.y=0;save(st);paint();}
     function paint(){
       var cnt=main.querySelector(".iwata-hero .iwata-content-count");
       if(cnt){var total=data.length,ready=data.filter(articleOf).length;cnt.textContent="한국어 본문 "+ready+" / "+total+" · 준비 중 "+(total-ready);}
@@ -114,27 +206,7 @@
           section.appendChild(h("span","iwata-section-count",(isReady?readyCount:list.length-readyCount)+"개"));
           ul.appendChild(section);
         }
-        var li=h("li","item row"+(isReady?" iwata-ready-row":" iwata-pending-row")+(statusOf(e)==="done"?" is-done":""));
-        var a=internal("","#/iwata/"+encodeURIComponent(e.id),"iwata-row-link");
-        a.innerHTML="";a.addEventListener("click",function(){st.y=window.scrollY;save(st);});
-        var kicker=h("div","iwata-row-meta");
-        kicker.appendChild(h("span",null,groupLabel(e.group)+(e.series?" · 외부 개발사":"")));
-        if(e.date)kicker.appendChild(h("span",null,fmtDate(e.date)));
-        if(e.kind==="video")kicker.appendChild(h("span",null,"영상"));
-        if(e.kind==="series")kicker.appendChild(h("span",null,"시리즈 색인"));
-        if(!e.ja)kicker.appendChild(h("span","badge","원문 링크 없음"));
-        if(statusOf(e)==="reading")kicker.appendChild(h("span","badge reading","읽는 중"));
-        if(statusOf(e)==="done")kicker.appendChild(h("span","badge done","✓ 다 읽음"));
-        if(uitem(e.id).favorite)kicker.appendChild(h("span","star","★"));
-        if(e.featured)kicker.appendChild(h("span","iwata-pick","추천"));
-        kicker.appendChild(h("span",isReady?"iwata-ready-badge":"iwata-preparing",isReady?"한국어 바로 읽기":(e.ja||e.en?"원문 링크만":"본문 준비 중")));
-        a.appendChild(kicker);
-        a.appendChild(h("h2",null,e.title));a.appendChild(h("div","iwata-original",e.originalTitle));
-        if(e.description)a.appendChild(h("p","iwata-description",e.description));
-        var meta=h("div","iwata-row-meta iwata-language");
-        if(e.ja)meta.appendChild(h("span",null,e.kind==="video"?"일본어 영상":"일본어 원문"));
-        if(e.en)meta.appendChild(h("span",null,"영어 원문"));
-        a.appendChild(meta);li.appendChild(a);ul.appendChild(li);
+        ul.appendChild(isReady?readyCard(e):pendingRow(e));
       });
       if(list.length>limit){var more=h("button","btn iwata-more","더 보기 ("+limit+" / "+list.length+")");more.type="button";more.addEventListener("click",function(){st.limit+=36;save(st);paint();});footer.appendChild(more);}
       footer.appendChild(h("p","iwata-footnote","한국어 본문이 없는 항목은 준비 중이에요. 모든 인터뷰의 원문 링크와 사진 출처는 가능한 범위에서 유지합니다."));

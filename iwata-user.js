@@ -8,6 +8,7 @@
   var DIR = "iwata/translations/";
   var IDX_CACHE = "scrapbook.cache.iwata.tr.index";
   var DOC_CACHE = "scrapbook.cache.iwata.tr.";
+  var SUM_CACHE = "scrapbook.cache.iwata.sum.";
   var PREF = "scrapbook.iwata.tr.lang";
   var index = null, indexSha = null, loading = null;
 
@@ -31,6 +32,28 @@
       lsSet(DOC_CACHE + id, r.data);
       return { data: r.data, sha: r.sha };
     }).catch(function (e) { var c = lsGet(DOC_CACHE + id, null); if (c) return { data: c, sha: null }; throw e; });
+  }
+
+  function info(id) { var c = cached(); return (c && c.items && c.items[id]) || null; }
+
+  /* 목록 카드용 요약(장 제목·사진 수·표지). 번역이 바뀌었을 때만 본문을 다시 읽는다. */
+  function summary(id) {
+    var at = (info(id) || {}).updatedAt, key = SUM_CACHE + id, hit = lsGet(key, null);
+    if (hit && at && hit.at === at) return Promise.resolve(hit);
+    var doc = lsGet(DOC_CACHE + id, null);
+    return (doc && at && doc.updatedAt === at ? Promise.resolve({ data: doc }) : loadDoc(id)).then(function (r) {
+      if (!r || !r.data) throw new Error("no doc");
+      var ko = String(r.data.ko || ""), all = [], re = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g, m;
+      while ((m = re.exec(ko))) all.push(m[1]);
+      var heads = (ko.match(/^## .+$/gm) || []).map(function (t) { return t.slice(3).trim(); });
+      var num = heads.filter(function (t) { return /^\d+\.\s/.test(t); });
+      var sum = { at: r.data.updatedAt, photos: all.length,
+        chapters: (num.length ? num : heads.filter(function (t) { return t !== "목차"; })).map(function (t) { return t.replace(/^\d+\.\s+/, "").replace(/[*_`]/g, ""); }),
+        banner: all.filter(function (u) { return /mainvisual/.test(u); })[0] || "",
+        photo: all[0] || "" };
+      lsSet(key, sum);
+      return sum;
+    });
   }
 
   function saveIndex(mutate) {
@@ -190,5 +213,5 @@
     view = { refresh: function () {}, leave: function () {} };
   }
 
-  window.IwataUser = { loadIndex: loadIndex, has: has, loadDoc: loadDoc, render: render, renderEditor: renderEditor };
+  window.IwataUser = { loadIndex: loadIndex, has: has, info: info, summary: summary, loadDoc: loadDoc, render: render, renderEditor: renderEditor };
 })();
